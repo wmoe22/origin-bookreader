@@ -1,0 +1,52 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  credits          Int      @default(0)
+  dailyCreditsUsed Int      @default(0) @map("daily_credits_used")
+  lastCreditReset  DateTime @default(now()) @map("last_credit_reset")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  transcriptions Transcription[]
+
+  @@map("users")
+}
+
+model Transcription {
+  id                String              @id @default(uuid())
+  userId            String              @map("user_id")
+  filename          String
+  fileUrl           String              @map("file_url")
+  transcriptionText String?             @map("transcription_text")
+  status            TranscriptionStatus @default(PENDING)
+  creditsUsed       Int                 @map("credits_used")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transcriptions")
+}
+
+enum TranscriptionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
