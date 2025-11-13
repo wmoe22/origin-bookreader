@@ -95,7 +95,6 @@ export function FileList({ files, onFileDelete, onFileSelect, selectedFileId }: 
                 <h3 className="text-sm font-medium">Uploaded Files</h3>
                 <span className="text-xs text-muted-foreground">{files.length} files</span>
             </div>
-
             <div className="space-y-2 max-h-[calc(100vh-16rem)] overflow-y-auto">
                 {files.map((file) => (
                     <div

@@ -1,10 +1,12 @@
 'use client'
 
 import { Button } from "@/components/ui/button"
+import { useAuthStore } from "@/store/auth-store"
 import { createClient } from "@/utils/supabase/client"
 import { Upload, X } from "lucide-react"
 import { useCallback, useState } from "react"
 import { useDropzone } from "react-dropzone"
+import { toast } from "sonner"
 
 interface FileUploadProps {
     onUploadComplete?: (file: any) => void
@@ -14,6 +16,7 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
     const [uploading, setUploading] = useState(false)
     const [uploadProgress, setUploadProgress] = useState(0)
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
+    const { user } = useAuthStore()
     const supabase = createClient()
 
     const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -32,15 +35,41 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
     })
 
     const uploadFile = async () => {
-        if (!selectedFile) return
+        if (!selectedFile) {
+            toast.error('Please select a file to upload')
+            return
+        }
+
+        if (!user) {
+            toast.error('Please sign in to upload files')
+            return
+        }
 
         setUploading(true)
         setUploadProgress(0)
 
         try {
+            // Check if user is authenticated
+            const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+            if (sessionError || !session) {
+                throw new Error('Authentication required. Please sign in.')
+            }
+
             const fileExt = selectedFile.name.split('.').pop()
             const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
-            const filePath = `uploads/${fileName}`
+            // Include user ID in the file path for better organization and security
+            const filePath = `uploads/${user.id}/${fileName}`
+
+            // Simulate upload progress
+            const progressInterval = setInterval(() => {
+                setUploadProgress(prev => {
+                    if (prev >= 90) {
+                        clearInterval(progressInterval)
+                        return prev
+                    }
+                    return prev + 10
+                })
+            }, 200)
 
             const { data, error } = await supabase.storage
                 .from('audio-files')
@@ -49,9 +78,17 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
                     upsert: false
                 })
 
+            clearInterval(progressInterval)
+
             if (error) {
+                console.error('Storage upload error:', error)
+                if (error.message.includes('row-level security')) {
+                    throw new Error('Access denied. Please check your permissions.')
+                }
                 throw error
             }
+
+            setUploadProgress(95)
 
             // Get the public URL
             const { data: { publicUrl } } = supabase.storage
@@ -65,32 +102,36 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
                 type: selectedFile.type,
                 url: publicUrl,
                 path: filePath,
-                uploadedAt: new Date().toISOString()
+                uploadedAt: new Date().toISOString(),
+                userId: user.id
             }
 
+            setUploadProgress(100)
             onUploadComplete?.(fileData)
             setSelectedFile(null)
-            setUploadProgress(100)
+            toast.success('File uploaded successfully!')
+
         } catch (error) {
             console.error('Upload error:', error)
+            const errorMessage = error instanceof Error ? error.message : 'Failed to upload file'
+            toast.error(errorMessage)
         } finally {
             setUploading(false)
-            setTimeout(() => setUploadProgress(0), 1000)
+            setTimeout(() => setUploadProgress(0), 2000)
         }
     }
 
     const removeFile = () => {
         setSelectedFile(null)
     }
-
     return (
         <div className="space-y-4">
             {!selectedFile ? (
                 <div
                     {...getRootProps()}
                     className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${isDragActive
-                            ? 'border-primary bg-primary/5'
-                            : 'border-muted-foreground/25 hover:border-primary/50'
+                        ? 'border-primary bg-primary/5'
+                        : 'border-muted-foreground/25 hover:border-primary/50'
                         }`}
                 >
                     <input {...getInputProps()} />
@@ -106,7 +147,7 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
                 <div className="border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                            <div className="w-10 h-10 bg-primary/10 border border-zinc-600 rounded-lg flex items-center justify-center">
                                 <Upload className="w-5 h-5 text-primary" />
                             </div>
                             <div>
@@ -117,12 +158,12 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
                             </div>
                         </div>
                         <Button
-                            variant="ghost"
-                            size="sm"
+                            variant="outline"
+                            size="icon"
                             onClick={removeFile}
                             disabled={uploading}
                         >
-                            <X className="w-4 h-4" />
+                            <X />
                         </Button>
                     </div>
 
@@ -143,11 +184,17 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
 
                     <Button
                         onClick={uploadFile}
-                        disabled={uploading}
+                        disabled={uploading || !user}
                         className="w-full"
                     >
-                        {uploading ? 'Uploading...' : 'Upload File'}
+                        {uploading ? 'Uploading...' : !user ? 'Sign in to Upload' : 'Upload File'}
                     </Button>
+
+                    {!user && (
+                        <p className="text-xs text-muted-foreground text-center mt-2">
+                            Please sign in to upload files
+                        </p>
+                    )}
                 </div>
             )}
         </div>

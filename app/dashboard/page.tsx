@@ -1,10 +1,20 @@
 'use client'
 
-import { Header } from '@/components/header'
+import { NotificationSheet } from "@/components/notification-sheet"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Badge } from '@/components/ui/badge'
+import {
+    Breadcrumb,
+    BreadcrumbItem,
+    BreadcrumbList,
+    BreadcrumbPage,
+} from "@/components/ui/breadcrumb"
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useAuthInit, useFetchUserCredits } from '@/hooks/use-auth-init'
 import { useAuthStore } from '@/store/auth-store'
 import { useCreditsStore } from '@/store/credits-store'
 import { useTranscriptionStore } from '@/store/transcription-store'
@@ -20,26 +30,33 @@ import {
     Play,
     XCircle
 } from 'lucide-react'
-import { redirect } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
 export default function Dashboard() {
-    const { user } = useAuthStore()
+    const { user, loading: authLoading } = useAuthStore()
     const { userCredits, getTotalAvailableCredits } = useCreditsStore()
     const { transcriptions, setTranscriptions, loading, setLoading } = useTranscriptionStore()
-    const supabase = createClient();
-    useEffect(() => {
-        if (!user) {
-            redirect('/')
-        }
-    }, [user])
+    const router = useRouter()
+    const supabase = createClient()
+
+    // Initialize auth and fetch credits
+    useAuthInit()
+    useFetchUserCredits()
 
     useEffect(() => {
         if (user) {
             fetchTranscriptions()
         }
     }, [user])
+
+    // Redirect to home if not authenticated (after auth state is loaded)
+    useEffect(() => {
+        if (!authLoading && !user) {
+            router.push('/')
+        }
+    }, [user, authLoading, router])
 
     const fetchTranscriptions = async () => {
         if (!user) return
@@ -64,6 +81,8 @@ export default function Dashboard() {
             setLoading(false)
         }
     }
+
+
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text)
@@ -100,16 +119,44 @@ export default function Dashboard() {
         }
     }
 
+    // Show loading state while checking auth
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-background flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                    <p className="mt-2 text-muted-foreground">Loading...</p>
+                </div>
+            </div>
+        )
+    }
+
+    // Don't render anything if not authenticated (will redirect)
     if (!user) return null
 
     const totalCredits = getTotalAvailableCredits()
 
     return (
-        <div className="min-h-screen bg-background">
-            <Header />
-
-            <main className="container mx-auto px-4 py-8">
-                <div className="mb-8">
+        <>
+            <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+                <div className="flex items-center gap-2 px-4">
+                    <SidebarTrigger className="-ml-1" />
+                    <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+                    <Breadcrumb>
+                        <BreadcrumbList>
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>Dashboard</BreadcrumbPage>
+                            </BreadcrumbItem>
+                        </BreadcrumbList>
+                    </Breadcrumb>
+                </div>
+                <div className="flex items-center gap-2 px-4">
+                    <ThemeToggle />
+                    <NotificationSheet />
+                </div>
+            </header>
+            <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+                <div className="mb-4">
                     <h1 className="text-3xl font-bold mb-2">Dashboard</h1>
                     <p className="text-muted-foreground">
                         Manage your transcriptions and credits
@@ -179,7 +226,7 @@ export default function Dashboard() {
                             <div className="text-center py-8">
                                 <FileAudio className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                                 <p className="text-muted-foreground">No transcriptions yet</p>
-                                <Button className="mt-4" onClick={() => window.location.href = '/'}>
+                                <Button className="mt-4" onClick={() => router.push('/')}>
                                     Upload Your First File
                                 </Button>
                             </div>
@@ -238,7 +285,7 @@ export default function Dashboard() {
                         )}
                     </CardContent>
                 </Card>
-            </main>
-        </div>
+            </div>
+        </>
     )
 }

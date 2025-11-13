@@ -1,13 +1,11 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/database';
 import { createClient } from '@/utils/supabase/server';
-import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
     try {
         const { filename, fileUrl, creditsUsed } = await request.json()
-        const cookieStore = await cookies();
-        const supabase = createClient(cookieStore as any);
+        const supabase = createClient();
         // Get user from Supabase auth
         const authHeader = request.headers.get('authorization')
         if (!authHeader) {
@@ -50,10 +48,28 @@ export async function POST(request: NextRequest) {
         const totalAvailable = availableCredits + dailyCreditsAvailable
 
         if (totalAvailable < creditsUsed) {
-            return NextResponse.json(
-                { error: 'Insufficient credits' },
-                { status: 400 }
-            )
+            return NextResponse.json({
+                success: false,
+                error: 'Not enough credits',
+                message: `You need ${creditsUsed} credits to transcribe this file, but you only have ${totalAvailable} credits available.`,
+                code: 'INSUFFICIENT_CREDITS',
+                details: {
+                    required: creditsUsed,
+                    available: totalAvailable,
+                    shortfall: creditsUsed - totalAvailable,
+                    breakdown: {
+                        purchasedCredits: availableCredits,
+                        dailyFreeCredits: dailyCreditsAvailable,
+                        dailyCreditsUsed: dailyCreditsUsed
+                    }
+                },
+                suggestions: [
+                    'Purchase more credits from your account dashboard',
+                    'Try transcribing a shorter audio file',
+                    'Wait until tomorrow for your daily free credits to reset',
+                    'Check if you have any unused credits from previous purchases'
+                ]
+            }, { status: 200 }); // Use 200 instead of 400 for better UX
         }
 
         // Deduct credits
@@ -109,8 +125,7 @@ export async function GET(request: NextRequest) {
     try {
         // Get user from Supabase auth
         const authHeader = request.headers.get('authorization')
-        const cookieStore = await cookies();
-        const supabase = createClient(cookieStore as any);
+        const supabase = createClient();
         if (!authHeader) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }

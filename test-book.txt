@@ -1,0 +1,31 @@
+The Great Adventure
+
+Chapter 1: The Beginning
+
+Once upon a time, in a small village nestled between rolling hills and a sparkling river, there lived a young girl named Emma. Emma was known throughout the village for her curiosity and her love of books. She spent most of her days in the village library, reading tales of far-off lands and magical creatures.
+
+One sunny morning, Emma discovered an old, leather-bound book hidden behind the dusty shelves. The book had no title on its cover, but when she opened it, golden letters appeared on the first page: "The Map to the Lost Kingdom."
+
+As Emma read the mysterious book, she learned about a kingdom that had vanished centuries ago, taking with it a treasure that could grant any wish. The book contained a map, but it was incomplete - missing crucial pieces that were scattered across the world.
+
+Chapter 2: The Quest Begins
+
+Determined to find the missing pieces and discover the lost kingdom, Emma packed her belongings and set out on an adventure. She carried with her the mysterious book, a compass her grandfather had given her, and a heart full of courage.
+
+Her first destination was the Ancient Forest, where according to the book, the first piece of the map was hidden in the hollow of the oldest oak tree. The forest was dark and mysterious, filled with strange sounds and shadows that seemed to move on their own.
+
+As Emma ventured deeper into the forest, she encountered a wise old owl who spoke in riddles. "To find what you seek," the owl said, "you must first understand what you truly need." Emma pondered these words as she continued her search.
+
+Chapter 3: The Discovery
+
+After hours of searching, Emma finally found the ancient oak tree. It was massive, with roots that seemed to stretch for miles and branches that touched the sky. In its hollow, she discovered not just a piece of the map, but also a small, glowing crystal.
+
+The crystal pulsed with a warm light, and when Emma held it, she could hear whispers of the past - voices of the people who once lived in the lost kingdom. They spoke of love, hope, and the importance of helping others.
+
+With the first piece of the map and the magical crystal in her possession, Emma realized that her adventure was just beginning. There were still more pieces to find, more challenges to face, and more lessons to learn.
+
+But she was ready. With determination in her heart and the wisdom of the crystal to guide her, Emma set off toward her next destination, knowing that each step brought her closer to discovering not just the lost kingdom, but also the true treasure that lay within herself.
+
+The End of Part One
+
+This is a sample book text that can be used to test the book reader functionality. It contains multiple chapters, dialogue, and narrative elements that would be typical in a story book. The text is long enough to be split into multiple chunks for RAG processing and provides good content for testing the AI chat functionality.
