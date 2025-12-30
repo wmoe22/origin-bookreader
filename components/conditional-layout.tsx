@@ -1,9 +1,6 @@
-'use client'
+/* 'use client'
 
 import { AppHeader } from "@/components/app-header";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { BreadcrumbProvider } from '@/hooks/use-breadcrumbs';
 import { usePathname } from "next/navigation";
 
 interface ConditionalLayoutProps {
@@ -23,14 +20,9 @@ export function ConditionalLayout({ children }: ConditionalLayoutProps) {
     }
 
     return (
-        <BreadcrumbProvider>
-            <SidebarProvider>
-                <AppSidebar />
-                <SidebarInset>
-                    <AppHeader />
-                    {children}
-                </SidebarInset>
-            </SidebarProvider>
-        </BreadcrumbProvider>
+        <>
+            <AppHeader />
+            {children}
+        </>
     );
-}
+} */

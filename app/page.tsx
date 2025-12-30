@@ -1,30 +1,29 @@
+'use client';
+
+import { FileUpload } from '@/components/file-upload';
+import { Button } from '@/components/ui/button';
+import { UploadSection } from '@/components/upload-section';
+import Link from 'next/link';
 
 const Homepage = () => {
-
-  /* 
-  
-    const options = {
-      method: 'GET',
-      url: 'https://linkedin-data-api.p.rapidapi.com/',
-      params: {
-        username: 'adamselipsky'
-      },
-      headers: {
-        'x-rapidapi-key': 'abfff46e62msh26dafa5ba772b8cp16ce3bjsna99497868e69',
-        'x-rapidapi-host': 'linkedin-data-api.p.rapidapi.com'
-      }
-    };
-  
-    try {
-      const response = await axios.request(options);
-      console.log(response.data);
-    } catch (error) {
-      console.error(error);
-    } */
-
   return (
-    <div>Homepage</div>
-  )
-}
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+      <div className="text-center space-y-4">
+        <h1 className="text-4xl font-bold">Welcome to Freeto</h1>
+        <p className="text-muted-foreground">Free AI Tools</p>
+        <FileUpload />
+        <UploadSection />
+        <div className="flex gap-4 justify-center mt-8">
+          <Button asChild>
+            <Link href="/library">Go to Library</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/dashboard">Dashboard</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
-export default Homepage
+export default Homepage;

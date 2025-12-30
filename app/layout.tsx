@@ -1,5 +1,8 @@
-import { ConditionalLayout } from "@/components/conditional-layout";
+import { AudioPlayerWrapper } from "@/components/audio-player-wrapper";
+import { AuthInitializer } from "@/components/auth-initializer";
+import { QueryProvider } from "@/components/query-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/contexts/auth-context";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -36,10 +39,14 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <ConditionalLayout>
-            {children}
-          </ConditionalLayout>
-          <Toaster />
+          <QueryProvider>
+            <AuthProvider>
+              <AuthInitializer />
+              {children}
+              <Toaster />
+              <AudioPlayerWrapper />
+            </AuthProvider>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

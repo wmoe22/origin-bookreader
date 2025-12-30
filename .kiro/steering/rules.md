@@ -2,9 +2,12 @@
    Add Rules to this file or a short description and have Kiro refine them for you:
 ------------------------------------------------------------------------------------->
 
-Use shadcn ui
-Bun for intalling packages
-use font sans or font mono
-clean layout and designs are preferred
-don't use gradients colors
-we will use deepgramsdk, upstash for caching and tackquery, tRPC, zod, and vercel's aisdk
+Frontend for nextjs and shacn ui
+always use bun instead of npm
+use axios, upstash/redis for caching
+use zustand for state management
+use trpc
+always prefer to use shadcn ui then native html elements
+make reuseable components if something seems
+prisma for database with supabase db and authentication
+use plan-mode.md if needed

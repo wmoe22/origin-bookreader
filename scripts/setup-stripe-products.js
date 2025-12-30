@@ -14,22 +14,23 @@ async function createProducts() {
         // Create products
         const products = [
             {
-                name: 'Starter Credit Package',
-                description: '100 credits for text-to-speech, transcription, and book uploads',
-                credits: 100,
-                price: 999, // $9.99
+                name: '15 Hours Listening Time',
+                description: 'Pay as you go - 15 hours of audiobook listening',
+                hours: 15,
+                price: 500, // $5.00
             },
             {
-                name: 'Professional Credit Package',
-                description: '500 credits for text-to-speech, transcription, and book uploads',
-                credits: 500,
-                price: 3999, // $39.99
+                name: '30 Hours Listening Time',
+                description: 'Pay as you go - 30 hours of audiobook listening',
+                hours: 30,
+                price: 1000, // $10.00
             },
             {
-                name: 'Enterprise Credit Package',
-                description: '1000 credits for text-to-speech, transcription, and book uploads',
-                credits: 1000,
-                price: 9999, // $99.99
+                name: 'Ultra Annual Subscription',
+                description: 'Unlimited listening, 500+ voices, offline downloads, and more',
+                hours: null, // unlimited
+                price: 9900, // $99.00
+                recurring: true,
             },
         ];
 
@@ -40,33 +41,51 @@ async function createProducts() {
             const product = await stripe.products.create({
                 name: productData.name,
                 description: productData.description,
-                metadata: {
-                    credits: productData.credits.toString(),
+                metadata: productData.hours ? {
+                    hours: productData.hours.toString(),
+                } : {
+                    unlimited: 'true',
                 },
             });
 
             console.log(`Created product: ${product.name} (${product.id})`);
 
             // Create price
-            const price = await stripe.prices.create({
+            const priceConfig = {
                 product: product.id,
                 unit_amount: productData.price,
                 currency: 'usd',
-                metadata: {
-                    credits: productData.credits.toString(),
+                metadata: productData.hours ? {
+                    hours: productData.hours.toString(),
+                } : {
+                    unlimited: 'true',
                 },
-            });
+            };
+
+            // Add recurring config for subscription
+            if (productData.recurring) {
+                priceConfig.recurring = {
+                    interval: 'year',
+                };
+            }
+
+            const price = await stripe.prices.create(priceConfig);
 
             console.log(`Created price: $${productData.price / 100} (${price.id})`);
 
             // Store price ID for env vars
-            const planName = productData.name.toLowerCase().includes('starter')
-                ? 'STARTER'
-                : productData.name.toLowerCase().includes('professional')
-                    ? 'PROFESSIONAL'
-                    : 'ENTERPRISE';
+            let envKey;
+            if (productData.name.includes('15 Hours')) {
+                envKey = 'STRIPE_15HR_PRICE_ID';
+            } else if (productData.name.includes('30 Hours')) {
+                envKey = 'STRIPE_30HR_PRICE_ID';
+            } else if (productData.name.includes('Ultra')) {
+                envKey = 'STRIPE_ULTRA_ANNUAL_PRICE_ID';
+            }
 
-            priceIds[`STRIPE_${planName}_PRICE_ID`] = price.id;
+            if (envKey) {
+                priceIds[envKey] = price.id;
+            }
         }
 
         console.log('\n✅ All products and prices created successfully!');

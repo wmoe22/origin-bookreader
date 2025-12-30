@@ -1,9 +1,12 @@
 import { create } from 'zustand'
 
+type Plan = 'FREE' | 'BASIC' | 'ULTRA'
+
 interface UserCredits {
     credits: number
     dailyCreditsUsed: number
     lastCreditReset: Date
+    plan?: Plan
 }
 
 interface CreditsState {
@@ -13,7 +16,9 @@ interface CreditsState {
     setLoading: (loading: boolean) => void
     updateCredits: (credits: number) => void
     updateDailyCredits: (used: number) => void
+    updatePlan: (plan: Plan) => void
     getTotalAvailableCredits: () => number
+    isUltraUser: () => boolean
 }
 
 export const useCreditsStore = create<CreditsState>((set, get) => ({
@@ -33,9 +38,18 @@ export const useCreditsStore = create<CreditsState>((set, get) => ({
                 ? { userCredits: { ...state.userCredits, dailyCreditsUsed: used } }
                 : state
         ),
+    updatePlan: (plan) =>
+        set((state) =>
+            state.userCredits
+                ? { userCredits: { ...state.userCredits, plan } }
+                : state
+        ),
     getTotalAvailableCredits: () => {
         const { userCredits } = get()
         if (!userCredits) return 0
+
+        // Ultra users have unlimited credits
+        if (userCredits.plan === 'ULTRA') return Infinity
 
         const today = new Date().toDateString()
         const lastReset = userCredits.lastCreditReset.toDateString()
@@ -44,5 +58,9 @@ export const useCreditsStore = create<CreditsState>((set, get) => ({
             : 3
 
         return userCredits.credits + dailyCreditsAvailable
+    },
+    isUltraUser: () => {
+        const { userCredits } = get()
+        return userCredits?.plan === 'ULTRA'
     },
 }))

@@ -1,4 +1,4 @@
-'use client'
+/* 'use client'
 
 import { createContext, ReactNode, useContext, useState } from 'react'
 
@@ -32,4 +32,4 @@ export function useBreadcrumbs() {
         throw new Error('useBreadcrumbs must be used within a BreadcrumbProvider')
     }
     return context
-}
+} */

@@ -1,8 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// ElevenReader Prisma Schema
+// Audiobook library and publishing platform
 
 generator client {
   provider = "prisma-client-js"
@@ -15,95 +12,45 @@ datasource db {
   schemas   = ["public"]
 }
 
-model User {
-  id               String   @id @default(uuid())
-  email            String   @unique
-  credits          Int      @default(10) // Start with 10 free credits
-  dailyCreditsUsed Int      @default(0) @map("daily_credits_used")
-  lastCreditReset  DateTime @default(now()) @map("last_credit_reset")
-  stripeCustomerId String?  @unique @map("stripe_customer_id")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+// Enums
+enum Plan {
+  FREE
+  BASIC
+  ULTRA
 
-  transcriptions     Transcription[]
-  creditTransactions CreditTransaction[]
-  purchases          Purchase[]
-  documents          Document[]
-  datasets           Dataset[]
-
-  @@map("users")
   @@schema("public")
 }
 
-model Transcription {
-  id                String              @id @default(uuid())
-  userId            String              @map("user_id")
-  filename          String
-  fileUrl           String              @map("file_url")
-  transcriptionText String?             @map("transcription_text")
-  status            TranscriptionStatus @default(PENDING)
-  creditsUsed       Int                 @map("credits_used")
-  createdAt         DateTime            @default(now()) @map("created_at")
-  updatedAt         DateTime            @updatedAt @map("updated_at")
+enum CollectionType {
+  IMPORTS
+  LINKS
+  BOOKS
+  TEXT
+  CUSTOM
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("transcriptions")
   @@schema("public")
 }
 
-model CreditTransaction {
-  id          String           @id @default(uuid())
-  userId      String           @map("user_id")
-  type        CreditActionType
-  amount      Int // Positive for purchases, negative for usage
-  description String
-  metadata    Json? // Store additional info like file names, etc.
-  createdAt   DateTime         @default(now()) @map("created_at")
+enum SourceType {
+  UPLOAD
+  LINK
+  TEXT
+  PUBLISHED
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("credit_transactions")
   @@schema("public")
 }
 
-model CreditPackage {
-  id          String   @id @default(uuid())
-  name        String
-  credits     Int
-  price       Decimal  @db.Decimal(10, 2)
-  description String?
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+enum FileType {
+  EPUB
+  PDF
+  TXT
+  HTML
+  DOCX
 
-  @@map("credit_packages")
   @@schema("public")
 }
 
-model Document {
-  id          String         @id @default(uuid())
-  docId       String         @unique @map("doc_id") // Our custom document ID for vector DB
-  userId      String         @map("user_id")
-  title       String
-  filename    String
-  fileSize    Int            @map("file_size")
-  mimeType    String         @map("mime_type")
-  content     String? // Store the extracted text content
-  status      DocumentStatus @default(PROCESSING)
-  chunkCount  Int?           @map("chunk_count") // Number of vector chunks created
-  creditsUsed Int            @default(1) @map("credits_used") // Credits used for processing
-  metadata    Json? // Store additional metadata
-  createdAt   DateTime       @default(now()) @map("created_at")
-  updatedAt   DateTime       @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("documents")
-  @@schema("public")
-}
-
-enum TranscriptionStatus {
+enum ProcessingStatus {
   PENDING
   PROCESSING
   COMPLETED
@@ -112,36 +59,61 @@ enum TranscriptionStatus {
   @@schema("public")
 }
 
-model Purchase {
-  id              String         @id @default(uuid())
-  userId          String         @map("user_id")
-  stripeSessionId String?        @unique @map("stripe_session_id")
-  stripePaymentId String?        @unique @map("stripe_payment_id")
-  packageName     String         @map("package_name")
-  credits         Int
-  amount          Decimal        @db.Decimal(10, 2)
-  status          PurchaseStatus @default(PENDING)
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("purchases")
-  @@schema("public")
-}
-
-enum CreditActionType {
-  PURCHASE
-  TEXT_TO_SPEECH
-  SPEECH_TO_TEXT
-  BOOK_UPLOAD
-  REFUND
-  BONUS
+enum PublishStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  UNLISTED
+  SUSPENDED
 
   @@schema("public")
 }
 
-enum PurchaseStatus {
+enum BookCategory {
+  FICTION
+  NON_FICTION
+
+  @@schema("public")
+}
+
+enum DisplayMode {
+  AUDIO_ONLY
+  AUDIO_TEXT_SYNC
+
+  @@schema("public")
+}
+
+enum CopyrightType {
+  PUBLIC_DOMAIN
+  OWNED
+
+  @@schema("public")
+}
+
+enum PayoutType {
+  NONE
+  DIRECT_SALE
+  PER_LISTENER
+
+  @@schema("public")
+}
+
+enum RedeemCodeType {
+  HOURS
+  BOOK
+
+  @@schema("public")
+}
+
+enum TransactionType {
+  HOURS_PURCHASE
+  SUBSCRIPTION
+
+  @@schema("public")
+}
+
+enum TransactionStatus {
   PENDING
   COMPLETED
   FAILED
@@ -150,94 +122,302 @@ enum PurchaseStatus {
   @@schema("public")
 }
 
-enum DocumentStatus {
-  PROCESSING
-  READY
-  FAILED
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  PAST_DUE
 
   @@schema("public")
 }
 
-model Dataset {
-  id           String        @id @default(uuid())
-  userId       String?       @map("user_id") // Optional for anonymous usage
-  filename     String
-  originalName String        @map("original_name")
-  fileSize     Int           @map("file_size")
-  mimeType     String        @map("mime_type")
-  rowCount     Int           @map("row_count")
-  columnCount  Int           @map("column_count")
-  status       DatasetStatus @default(PROCESSING)
-  expiresAt    DateTime      @map("expires_at") // Auto-cleanup after 24 hours
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+// Core Tables
+model User {
+  id                   String   @id @default(uuid())
+  email                String   @unique
+  name                 String?
+  avatarUrl            String?
+  plan                 Plan     @default(FREE)
+  credits              Int      @default(540) // in minutes (9 hours for free)
+  notificationsEnabled Boolean  @default(true)
+  autoImportEnabled    Boolean  @default(true)
+  referralCode         String   @unique
+  referredById         String?
+  referredBy           User?    @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals            User[]   @relation("Referrals")
+  stripeCustomerId     String?  @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  user    User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  columns DatasetColumn[]
-  rows    DatasetRow[]
+  // Relations
+  collections   Collection[]
+  books         Book[]
+  bookmarks     Bookmark[]
+  authorProfile AuthorProfile?
+  ratings       BookRating[]
+  redeemedCodes RedeemedCode[]
+  transactions  Transaction[]
+  subscriptions Subscription[]
 
-  @@map("datasets")
+  @@index([email])
+  @@index([referralCode])
+  @@index([stripeCustomerId])
+  @@map("users")
   @@schema("public")
 }
 
-model DatasetColumn {
-  id        String          @id @default(uuid())
-  datasetId String          @map("dataset_id")
+model Collection {
+  id        String         @id @default(uuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
-  index     Int
-  dataType  DatasetDataType @map("data_type")
-  stats     Json? // Store min, max, avg, unique count, etc.
-  createdAt DateTime        @default(now()) @map("created_at")
+  type      CollectionType @default(CUSTOM)
+  color     String?
+  icon      String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
-  dataset Dataset       @relation(fields: [datasetId], references: [id], onDelete: Cascade)
-  cells   DatasetCell[]
+  // Relations
+  books Book[]
 
-  @@unique([datasetId, index])
-  @@map("dataset_columns")
+  @@index([userId])
+  @@map("collections")
   @@schema("public")
 }
 
-model DatasetRow {
+model Book {
+  id               String            @id @default(uuid())
+  userId           String
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId     String?
+  collection       Collection?       @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  title            String
+  description      String?           @db.Text
+  coverUrl         String?
+  sourceType       SourceType
+  sourceUrl        String?
+  content          String?           @db.Text
+  fileType         FileType?
+  filePath         String? // Supabase storage path
+  totalMinutes     Int               @default(0)
+  wordCount        Int               @default(0)
+  currentPosition  Int               @default(0) // in seconds
+  isArchived       Boolean           @default(false)
+  processingStatus ProcessingStatus? @default(PENDING)
+  processingError  String?           @db.Text
+  // Publishing fields
+  isForPublishing  Boolean           @default(false) // Distinguishes publishing books from library books
+  publishingStatus PublishStatus?    @default(DRAFT) // Publishing workflow status
+  metadata         Json? // author, publisher, isbn, etc.
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  // Relations
+  chapters  Chapter[]
+  bookmarks Bookmark[]
+
+  @@index([userId])
+  @@index([collectionId])
+  @@index([isArchived])
+  @@index([processingStatus])
+  @@index([isForPublishing])
+  @@index([publishingStatus])
+  @@map("books")
+  @@schema("public")
+}
+
+model Chapter {
+  id         String   @id @default(uuid())
+  bookId     String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  title      String
+  content    String?  @db.Text
+  orderIndex Int
+  startTime  Int? // in seconds
+  endTime    Int? // in seconds
+  audioUrl   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  bookmarks        Bookmark[]
+  publishedSamples PublishedBook[] @relation("SampleChapter")
+
+  @@index([bookId])
+  @@map("chapters")
+  @@schema("public")
+}
+
+model Bookmark {
   id        String   @id @default(uuid())
-  datasetId String   @map("dataset_id")
-  index     Int
-  createdAt DateTime @default(now()) @map("created_at")
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapterId String?
+  chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  position  Int // in seconds
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
 
-  dataset Dataset       @relation(fields: [datasetId], references: [id], onDelete: Cascade)
-  cells   DatasetCell[]
-
-  @@unique([datasetId, index])
-  @@map("dataset_rows")
+  @@index([userId])
+  @@index([bookId])
+  @@map("bookmarks")
   @@schema("public")
 }
 
-model DatasetCell {
-  id       String  @id @default(uuid())
-  rowId    String  @map("row_id")
-  columnId String  @map("column_id")
-  value    String? // Store all values as strings, parse as needed
+model RedeemCode {
+  id          String         @id @default(uuid())
+  code        String         @unique
+  type        RedeemCodeType
+  value       Int? // minutes for HOURS type
+  bookId      String?
+  maxUses     Int            @default(1)
+  currentUses Int            @default(0)
+  expiresAt   DateTime?
+  createdAt   DateTime       @default(now())
 
-  row    DatasetRow    @relation(fields: [rowId], references: [id], onDelete: Cascade)
-  column DatasetColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  // Relations
+  redemptions RedeemedCode[]
 
-  @@unique([rowId, columnId])
-  @@map("dataset_cells")
+  @@index([code])
+  @@map("redeem_codes")
   @@schema("public")
 }
 
-enum DatasetStatus {
-  PROCESSING
-  READY
-  FAILED
+model RedeemedCode {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redeemCodeId String
+  redeemCode   RedeemCode @relation(fields: [redeemCodeId], references: [id], onDelete: Cascade)
+  redeemedAt   DateTime   @default(now())
 
+  @@unique([userId, redeemCodeId])
+  @@index([userId])
+  @@map("redeemed_codes")
   @@schema("public")
 }
 
-enum DatasetDataType {
-  STRING
-  NUMBER
-  DATE
-  BOOLEAN
+// Publishing Tables
+model AuthorProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName     String
+  bio             String?  @db.Text
+  avatarUrl       String?
+  websiteUrl      String?
+  stripeAccountId String?
+  isVerified      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
+  // Relations
+  publishedBooks PublishedBook[]
+
+  @@index([userId])
+  @@map("author_profiles")
+  @@schema("public")
+}
+
+model PublishedBook {
+  id              String        @id @default(uuid())
+  authorProfileId String
+  authorProfile   AuthorProfile @relation(fields: [authorProfileId], references: [id], onDelete: Cascade)
+  title           String
+  subtitle        String?
+  coverUrl        String
+  description     String        @db.Text
+  edition         String?
+  series          String?
+  isbn            String?
+  publishDate     DateTime?
+  language        String        @default("en")
+  category        BookCategory
+  genres          String[]
+  targetAudience  String?
+  matureContent   Boolean       @default(false)
+  displayMode     DisplayMode   @default(AUDIO_ONLY)
+  status          PublishStatus @default(DRAFT)
+  sampleChapterId String?
+  sampleChapter   Chapter?      @relation("SampleChapter", fields: [sampleChapterId], references: [id], onDelete: SetNull)
+  copyrightType   CopyrightType
+  payoutType      PayoutType    @default(NONE)
+  listPrice       Decimal       @default(0) @db.Decimal(10, 2)
+  totalMinutes    Int           @default(0)
+  totalListens    Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  publishedAt     DateTime?
+
+  // Relations
+  ratings BookRating[]
+
+  @@index([authorProfileId])
+  @@index([status])
+  @@index([category])
+  @@map("published_books")
+  @@schema("public")
+}
+
+model BookRating {
+  id              String        @id @default(uuid())
+  publishedBookId String
+  publishedBook   PublishedBook @relation(fields: [publishedBookId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating          Int // 1-5
+  review          String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([publishedBookId, userId])
+  @@index([publishedBookId])
+  @@index([userId])
+  @@map("book_ratings")
+  @@schema("public")
+}
+
+model Transaction {
+  id              String            @id @default(uuid())
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            TransactionType
+  status          TransactionStatus @default(PENDING)
+  amount          Decimal           @db.Decimal(10, 2) // in dollars
+  currency        String            @default("usd")
+  hoursAdded      Int? // in minutes
+  stripeSessionId String?           @unique
+  stripePaymentId String?           @unique
+  metadata        Json?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([stripeSessionId])
+  @@index([status])
+  @@map("transactions")
+  @@schema("public")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeSubscriptionId String             @unique
+  stripePriceId        String
+  currentPeriodStart   DateTime
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean            @default(false)
+  cancelledAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([stripeSubscriptionId])
+  @@index([status])
+  @@map("subscriptions")
   @@schema("public")
 }

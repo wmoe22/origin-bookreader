@@ -1,97 +1,90 @@
-import { UserService } from '@/lib/user-service'
-import { createClient } from '@/utils/supabase/server'
-import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from "@/lib/prisma"
+import { createClient } from "@/utils/supabase/server"
+import { NextResponse } from "next/server"
 
-export async function POST(request: NextRequest) {
+export async function POST() {
     try {
-        // Get the authenticated user from Supabase
-        const supabase = createClient()
-        const { data: { user: supabaseUser }, error: authError } = await supabase.auth.getUser()
+        const supabase = await createClient()
+        const { data: { user: authUser }, error } = await supabase.auth.getUser()
 
-        if (authError || !supabaseUser) {
-            return NextResponse.json({
-                success: false,
-                error: 'Authentication required',
-                message: 'Please sign in to sync your account.',
-                code: 'UNAUTHORIZED'
-            }, { status: 401 })
+        if (error || !authUser) {
+            return NextResponse.json({ success: false, message: "Not authenticated" }, { status: 401 })
         }
 
-        // Sync user to our database
-        try {
-            const dbUser = await UserService.syncUser(supabaseUser)
+        // Check if user exists
+        let user = await prisma.user.findUnique({
+            where: { id: authUser.id },
+            include: {
+                collections: true
+            }
+        })
 
-            console.log(`User synced successfully: ${dbUser.id} (${dbUser.email})`)
+        if (!user) {
+            // User doesn't exist yet - the SQL trigger should create it
+            // Wait a moment and try again
+            await new Promise(resolve => setTimeout(resolve, 1000))
 
-            return NextResponse.json({
-                success: true,
-                message: 'User synced successfully',
-                user: {
-                    id: dbUser.id,
-                    email: dbUser.email,
-                    credits: dbUser.credits,
-                    dailyCreditsUsed: dbUser.dailyCreditsUsed,
-                    lastCreditReset: dbUser.lastCreditReset
+            user = await prisma.user.findUnique({
+                where: { id: authUser.id },
+                include: {
+                    collections: true
                 }
             })
-        } catch (syncError) {
-            console.error('User sync failed:', syncError)
 
-            return NextResponse.json({
-                success: false,
-                error: 'Sync failed',
-                message: 'Failed to sync user data. Please try again.',
-                code: 'SYNC_FAILED',
-                details: syncError instanceof Error ? syncError.message : 'Unknown error'
-            }, { status: 500 })
+            // If still not found, the trigger might have failed
+            if (!user) {
+                console.error("User not found after trigger should have created it")
+                return NextResponse.json({
+                    success: false,
+                    message: "User creation failed. Please contact support."
+                }, { status: 500 })
+            }
         }
-    } catch (error) {
-        console.error('Auth sync error:', error)
 
         return NextResponse.json({
+            success: true,
+            synced: true,
+            user
+        })
+    } catch (error) {
+        console.error("Error syncing user:", error)
+        return NextResponse.json({
             success: false,
-            error: 'Internal server error',
-            message: 'Something went wrong. Please try again.',
-            details: error instanceof Error ? error.message : 'Unknown error'
+            message: "Failed to sync user"
         }, { status: 500 })
     }
 }
 
-// Also support GET for checking sync status
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
-        const supabase = createClient()
-        const { data: { user: supabaseUser }, error: authError } = await supabase.auth.getUser()
+        const supabase = await createClient()
+        const { data: { user: authUser }, error } = await supabase.auth.getUser()
 
-        if (authError || !supabaseUser) {
-            return NextResponse.json({
-                success: false,
-                synced: false,
-                message: 'Not authenticated'
-            })
+        if (error || !authUser) {
+            return NextResponse.json({ success: false, synced: false }, { status: 401 })
         }
 
-        // Check if user exists in our database
-        const dbUser = await UserService.getUser(supabaseUser.id)
+        const user = await prisma.user.findUnique({
+            where: { id: authUser.id },
+            include: {
+                collections: true
+            }
+        })
+
+        if (!user) {
+            return NextResponse.json({ success: true, synced: false })
+        }
 
         return NextResponse.json({
             success: true,
-            synced: !!dbUser,
-            user: dbUser ? {
-                id: dbUser.id,
-                email: dbUser.email,
-                credits: dbUser.credits,
-                dailyCreditsUsed: dbUser.dailyCreditsUsed,
-                lastCreditReset: dbUser.lastCreditReset
-            } : null
+            synced: true,
+            user
         })
     } catch (error) {
-        console.error('Auth sync check error:', error)
-
+        console.error("Error checking sync status:", error)
         return NextResponse.json({
             success: false,
-            synced: false,
-            error: 'Failed to check sync status'
-        })
+            synced: false
+        }, { status: 500 })
     }
 }

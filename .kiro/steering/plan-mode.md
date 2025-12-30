@@ -76,3 +76,5 @@ After receiving user answers, generate a structured implementation plan:
 - Break complex features into logical, sequential steps
 - Reference existing codebase patterns and integrations
 - Ensure each todo item is actionable and specific
+
+Always create a {plan}.md file for the plan to be consistent
