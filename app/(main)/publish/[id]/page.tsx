@@ -4,7 +4,6 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { useToast } from '@/hooks/use-toast';
@@ -12,7 +11,6 @@ import {
     ArrowLeft,
     CheckCircle,
     Edit3,
-    GripVertical,
     Plus,
     Save,
     Trash2
@@ -295,21 +293,15 @@ export default function PublishEditor({ params }: PublishEditorProps) {
 
                             <div className="space-y-2">
                                 {book.chapters.map((chapter) => (
-                                    <Card
+                                    <div
                                         key={chapter.id}
-                                        className={`cursor-pointer transition-colors ${editingChapter === chapter.id ? 'ring-2 ring-primary' : 'hover:bg-muted/50'
+                                        className={`cursor-pointer transition-colors ${editingChapter === chapter.id ? '' : 'hover:bg-muted/50'
                                             }`}
                                         onClick={() => startEditing(chapter)}
                                     >
-                                        <CardContent className="p-3">
+                                        <div className="p-3">
                                             <div className="flex items-start justify-between">
                                                 <div className="flex-1">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <GripVertical className="h-3 w-3 text-muted-foreground" />
-                                                        <span className="text-xs text-muted-foreground">
-                                                            Chapter {chapter.orderIndex}
-                                                        </span>
-                                                    </div>
                                                     <h3 className="font-medium text-sm line-clamp-2">
                                                         {chapter.title}
                                                     </h3>
@@ -328,8 +320,8 @@ export default function PublishEditor({ params }: PublishEditorProps) {
                                                     <Trash2 className="h-3 w-3" />
                                                 </Button>
                                             </div>
-                                        </CardContent>
-                                    </Card>
+                                        </div>
+                                    </div>
                                 ))}
                             </div>
                         </div>

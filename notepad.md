@@ -1,4 +1,10 @@
 and second we still have not had the correct voice playing
+When the book is being published we will show the published status instead of draft, we made two tables in the schema.prisma
+how should we handle it
+make sure we add lasted edited status and also allow the user to add
+sample chapter and show the sampled chapters above the Chapters
+made the trash can feature the three dot where users can
+rename (chapter name), remove or add to sample
 
 # ElevenReader Implementation Plan
 

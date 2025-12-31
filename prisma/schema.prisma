@@ -208,13 +208,15 @@ model Book {
   // Publishing fields
   isForPublishing  Boolean           @default(false) // Distinguishes publishing books from library books
   publishingStatus PublishStatus?    @default(DRAFT) // Publishing workflow status
+  publishedBookId  String?           @unique // Link to PublishedBook
   metadata         Json? // author, publisher, isbn, etc.
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
   // Relations
-  chapters  Chapter[]
-  bookmarks Bookmark[]
+  chapters      Chapter[]
+  bookmarks     Bookmark[]
+  publishedBook PublishedBook? @relation("SourceBook", fields: [publishedBookId], references: [id])
 
   @@index([userId])
   @@index([collectionId])
@@ -222,6 +224,7 @@ model Book {
   @@index([processingStatus])
   @@index([isForPublishing])
   @@index([publishingStatus])
+  @@index([publishedBookId])
   @@map("books")
   @@schema("public")
 }
@@ -325,6 +328,7 @@ model PublishedBook {
   id              String        @id @default(uuid())
   authorProfileId String
   authorProfile   AuthorProfile @relation(fields: [authorProfileId], references: [id], onDelete: Cascade)
+  sourceBookId    String?       @unique // Link back to original Book
   title           String
   subtitle        String?
   coverUrl        String
@@ -347,16 +351,20 @@ model PublishedBook {
   listPrice       Decimal       @default(0) @db.Decimal(10, 2)
   totalMinutes    Int           @default(0)
   totalListens    Int           @default(0)
+  rejectionReason String?       @db.Text // Admin feedback for rejected books
+  lastSyncedAt    DateTime? // When Book was last synced to this PublishedBook
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   publishedAt     DateTime?
 
   // Relations
-  ratings BookRating[]
+  ratings    BookRating[]
+  sourceBook Book?        @relation("SourceBook")
 
   @@index([authorProfileId])
   @@index([status])
   @@index([category])
+  @@index([sourceBookId])
   @@map("published_books")
   @@schema("public")
 }

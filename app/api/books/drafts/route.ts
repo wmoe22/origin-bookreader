@@ -22,6 +22,11 @@ export async function GET() {
                     select: {
                         chapters: true
                     }
+                },
+                publishedBook: {
+                    select: {
+                        lastSyncedAt: true
+                    }
                 }
             },
             orderBy: {
@@ -32,10 +37,11 @@ export async function GET() {
         const formattedBooks = publishingBooks.map(book => ({
             id: book.id,
             title: book.title,
-            status: book.publishingStatus,
+            publishingStatus: book.publishingStatus,
             wordCount: book.wordCount || 0,
             chaptersCount: book._count.chapters,
             createdAt: book.createdAt.toISOString(),
+            hasUnsyncedChanges: book.publishedBookId ? (book.updatedAt > (book.publishedBook?.lastSyncedAt || new Date(0))) : false,
         }));
 
         return NextResponse.json({

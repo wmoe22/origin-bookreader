@@ -1,6 +1,8 @@
 'use client';
 
 import { PublishBookDialog } from '@/components/publish-book-dialog';
+import { PublishingActions } from '@/components/publishing-actions';
+import { PublishingStatusBadge } from '@/components/publishing-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -25,10 +27,11 @@ type TabType = 'bookshelf' | 'payouts' | 'reports' | 'documents' | 'help';
 interface DraftBook {
     id: string;
     title: string;
-    status: string;
+    publishingStatus: 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED' | null;
     wordCount: number;
     chaptersCount: number;
     createdAt: string;
+    hasUnsyncedChanges?: boolean;
 }
 
 export default function PublishPage() {
@@ -69,6 +72,42 @@ export default function PublishPage() {
             console.error('Error fetching draft books:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleSyncChanges = async (bookId: string) => {
+        try {
+            const response = await fetch(`/api/books/${bookId}/sync-published`, {
+                method: 'POST',
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to sync changes');
+            }
+
+            toast.success('Changes synced to published version!');
+            fetchDraftBooks(); // Refresh the list
+        } catch (error) {
+            console.error('r syncing changes:', error);
+            toast.error('Failed to sync changes');
+        }
+    };
+
+    const handleResubmit = async (bookId: string) => {
+        try {
+            const response = await fetch(`/api/books/${bookId}/sync-published`, {
+                method: 'POST',
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to resubmit book');
+            }
+
+            toast.success('Book resubmitted for review!');
+            fetchDraftBooks(); // Refresh the list
+        } catch (error) {
+            console.error('Error resubmitting book:', error);
+            toast.error('Failed to resubmit book');
         }
     };
 
@@ -237,16 +276,13 @@ export default function PublishPage() {
                                             </div>
                                         </CardContent>
                                         <div className="p-3">
-                                            <div className='flex items-center justify-between'>
-
-                                                <h3 className="font-semibold text-sm line-clamp-2 mb-1">
+                                            <div className='flex items-center justify-between mb-2'>
+                                                <h3 className="font-semibold text-sm line-clamp-2">
                                                     {book.title}
                                                 </h3>
-                                                <Badge className="text-xs">
-                                                    {book.status}
-                                                </Badge>
+                                                <PublishingStatusBadge status={book.publishingStatus} />
                                             </div>
-                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
                                                 <div className="flex items-center gap-1">
                                                     <BookOpen className="h-3 w-3" />
                                                     {book.chaptersCount} chapters
@@ -256,6 +292,13 @@ export default function PublishPage() {
                                                     {book.wordCount.toLocaleString()} words
                                                 </div>
                                             </div>
+                                            <PublishingActions
+                                                bookId={book.id}
+                                                publishingStatus={book.publishingStatus}
+                                                hasUnsyncedChanges={book.hasUnsyncedChanges}
+                                                onSync={() => handleSyncChanges(book.id)}
+                                                onResubmit={() => handleResubmit(book.id)}
+                                            />
                                         </div>
                                     </Card>
                                 ))
